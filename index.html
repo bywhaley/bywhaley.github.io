@@ -3,183 +3,450 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10131b">
-  <meta name="description" content="A simple personal hub for contact details, music, and useful links.">
-  <title>Personal NFC Hub</title>
+  <meta name="theme-color" content="#071d29">
+  <meta name="description" content="A tiny corner of the internet by Whaley — music, links, and a way to say hello.">
+  <meta property="og:title" content="bywhaley — a little corner of the internet">
+  <meta property="og:description" content="A curious whale drifting around the internet.">
+  <title>bywhaley — a little corner of the internet</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #10131b;
-      --panel: rgba(26, 31, 43, .82);
-      --panel-2: #202737;
-      --text: #f3f5fa;
-      --muted: #aab3c3;
-      --accent: #b7f36b;
-      --border: rgba(255,255,255,.09);
+      --bg: #071d29;
+      --surface: rgba(15, 44, 58, .78);
+      --surface-strong: #103444;
+      --text: #f3f7f3;
+      --muted: #a4bbc0;
+      --mint: #b7efd9;
+      --mint-strong: #8edbc0;
+      --peach: #ffc4ad;
+      --line: rgba(215, 244, 235, .13);
+      --shadow: 0 24px 80px rgba(0, 0, 0, .28);
     }
+
     * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
     body {
-      margin: 0; min-height: 100svh; padding: 28px 16px;
-      display: grid; place-items: center;
+      min-height: 100svh;
+      margin: 0;
+      padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
       color: var(--text);
       background:
-        radial-gradient(700px 400px at 10% 0%, rgba(119, 147, 255, .16), transparent 60%),
-        radial-gradient(600px 420px at 100% 100%, rgba(183, 243, 107, .10), transparent 60%),
-        var(--bg);
-      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        radial-gradient(ellipse at 12% 4%, rgba(84, 166, 157, .20), transparent 34rem),
+        radial-gradient(ellipse at 94% 36%, rgba(255, 196, 173, .10), transparent 28rem),
+        linear-gradient(160deg, #071d29 0%, #0a2634 55%, #071d29 100%);
+      font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { width: min(100%, 440px); }
-    .card {
-      overflow: hidden; padding: 30px 22px 22px; border: 1px solid var(--border);
-      border-radius: 28px; background: var(--panel); backdrop-filter: blur(18px);
-      box-shadow: 0 24px 80px rgba(0,0,0,.35);
+
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    .page { width: min(100%, 680px); margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 2px 2px 28px;
     }
-    .topline { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
-    .badge { color:var(--accent); font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
-    .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 16px var(--accent); }
-    .avatar {
-      width:72px; height:72px; display:grid; place-items:center; margin-bottom:18px;
-      border:1px solid rgba(183,243,107,.35); border-radius:23px;
-      background:linear-gradient(145deg, #303b4d, #1a2230); color:var(--accent);
-      font-size:25px; font-weight:800; letter-spacing:-.05em;
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--mint);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
     }
-    h1 { margin:0; font-size:clamp(28px, 8vw, 36px); line-height:1.08; letter-spacing:-.045em; }
-    .subtitle { margin:10px 0 25px; color:var(--muted); font-size:14px; }
-    .section-label { margin:0 0 10px 2px; color:var(--muted); font-size:11px; font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
-    .links { display:grid; gap:10px; }
-    .link {
-      display:flex; align-items:center; gap:13px; min-height:60px; padding:11px 14px;
-      border:1px solid var(--border); border-radius:17px; color:var(--text); text-decoration:none;
-      background:rgba(255,255,255,.035); transition:transform .16s ease, border-color .16s ease, background .16s ease;
+    .wordmark-mark {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border: 1px solid rgba(183, 239, 217, .27);
+      border-radius: 10px;
+      background: rgba(183, 239, 217, .09);
+      font-size: 16px;
+      letter-spacing: 0;
     }
-    .link:hover, .link:focus-visible { transform:translateY(-2px); border-color:rgba(183,243,107,.45); background:rgba(183,243,107,.07); outline:none; }
-    .icon { width:36px; height:36px; display:grid; place-items:center; flex:0 0 36px; border-radius:12px; background:var(--panel-2); font-size:18px; }
-    .link-text { flex:1; min-width:0; }
-    .link-title { display:block; font-size:14px; font-weight:700; }
-    .link-note { display:block; margin-top:1px; color:var(--muted); font-size:11px; }
-    .arrow { color:var(--muted); font-size:19px; }
-    .footer { margin:20px 4px 0; color:#7f899b; text-align:center; font-size:11px; }
+    .online {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,.025);
+      font-size: 11px;
+      letter-spacing: .04em;
+    }
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint-strong);
+      box-shadow: 0 0 12px rgba(142, 219, 192, .75);
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 150px;
+      align-items: center;
+      gap: 18px;
+      overflow: hidden;
+      padding: clamp(24px, 5vw, 38px);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      background: linear-gradient(135deg, rgba(20, 59, 72, .92), rgba(11, 37, 51, .88));
+      box-shadow: var(--shadow);
+      isolation: isolate;
+    }
+    .hero::after {
+      position: absolute;
+      z-index: -1;
+      right: -65px;
+      bottom: -120px;
+      width: 290px;
+      height: 290px;
+      border: 1px solid rgba(183, 239, 217, .12);
+      border-radius: 50%;
+      content: "";
+      box-shadow: 0 0 0 28px rgba(183,239,217,.025), 0 0 0 58px rgba(183,239,217,.02);
+    }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(38px, 8vw, 56px);
+      font-weight: 750;
+      letter-spacing: -.065em;
+      line-height: .98;
+    }
+    h1 span { color: var(--mint); }
+    .intro {
+      max-width: 390px;
+      margin: 16px 0 0;
+      color: #c0d0d0;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+    .whale-art {
+      width: 100%;
+      max-width: 150px;
+      justify-self: end;
+      filter: drop-shadow(0 15px 25px rgba(0,0,0,.18));
+      animation: float 5s ease-in-out infinite;
+    }
+    @keyframes float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+
+    .section { margin-top: 30px; }
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 2px 12px;
+    }
+    .section-heading h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -.015em;
+    }
+    .section-heading span { color: var(--muted); font-size: 11px; }
+
+    .quick-actions, .social-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .action, .social-link {
+      position: relative;
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      color: var(--text);
+      background: rgba(15, 44, 58, .66);
+      text-decoration: none;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .action { min-height: 76px; padding: 14px; text-align: left; cursor: pointer; }
+    .social-link { min-height: 70px; padding: 12px 14px; }
+    .action:hover, .action:focus-visible, .social-link:hover, .social-link:focus-visible {
+      transform: translateY(-2px);
+      border-color: rgba(183, 239, 217, .42);
+      background: rgba(21, 61, 75, .9);
+      outline: none;
+    }
+    .action:active, .social-link:active { transform: translateY(0); }
+    .icon-box {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      place-items: center;
+      border: 1px solid rgba(183, 239, 217, .13);
+      border-radius: 13px;
+      color: var(--mint);
+      background: rgba(183, 239, 217, .08);
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .icon-box.peach { color: var(--peach); background: rgba(255, 196, 173, .08); border-color: rgba(255, 196, 173, .13); }
+    .action-copy, .social-copy { min-width: 0; flex: 1; }
+    .action-title, .social-title { display: block; font-size: 13px; font-weight: 750; }
+    .action-note, .social-note { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .chevron { color: #7e9ca4; font-size: 20px; line-height: 1; }
+    .social-grid { gap: 10px; }
+    .social-link { min-height: 68px; }
+
+    .tiny-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin: 24px 0 0;
+      color: #819ba2;
+      font-size: 11px;
+      text-align: center;
+    }
+    .tiny-note b { color: var(--mint); font-weight: 600; }
+
     dialog {
-      width:min(calc(100% - 32px), 360px); padding:22px; border:1px solid var(--border);
-      border-radius:22px; color:var(--text); background:#1b2230; box-shadow:0 25px 90px #000b;
+      width: min(calc(100% - 32px), 390px);
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid rgba(215, 244, 235, .18);
+      border-radius: 24px;
+      color: var(--text);
+      background: #0e2b39;
+      box-shadow: 0 30px 100px rgba(0,0,0,.55);
     }
-    dialog::backdrop { background:rgba(3,6,12,.76); backdrop-filter:blur(5px); }
-    .dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .dialog-head h2 { margin:0; font-size:19px; }
-    .close { border:0; border-radius:10px; padding:7px 11px; color:var(--text); background:#30394a; font-size:18px; cursor:pointer; }
-    .qr-area { min-height:170px; display:grid; place-items:center; margin:18px 0 12px; padding:14px; border-radius:16px; background:#fff; color:#252525; }
-    .qr-area img { display:block; width:min(100%, 250px); height:auto; }
-    .qr-help { margin:0; color:var(--muted); font-size:12px; text-align:center; }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; } }
+    dialog::backdrop { background: rgba(1, 12, 18, .72); backdrop-filter: blur(7px); }
+    .dialog-inner { padding: 23px; }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .dialog-head h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+    .close {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+      font-size: 19px;
+      cursor: pointer;
+    }
+    .qr-area {
+      display: grid;
+      min-height: 190px;
+      place-items: center;
+      margin: 18px 0 12px;
+      padding: 16px;
+      border-radius: 17px;
+      color: #37515a;
+      background: #f4f8f3;
+      text-align: center;
+    }
+    .qr-area img { display: block; width: min(100%, 250px); height: auto; }
+    .qr-fallback { max-width: 220px; }
+    .qr-fallback strong { display: block; margin-bottom: 5px; font-size: 13px; }
+    .qr-fallback span { display: block; font-size: 11px; line-height: 1.5; }
+    .qr-help { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: center; }
+
+    @media (max-width: 520px) {
+      body { padding-right: 14px; padding-left: 14px; }
+      .topbar { margin-bottom: 20px; }
+      .hero { grid-template-columns: minmax(0, 1fr) 92px; gap: 8px; padding: 25px 20px; border-radius: 25px; }
+      .whale-art { width: 98px; margin-right: -6px; }
+      .intro { font-size: 13px; }
+      .section { margin-top: 25px; }
+      .action { min-height: 72px; padding: 11px; gap: 9px; }
+      .social-link { min-height: 66px; padding: 10px; gap: 9px; }
+      .icon-box { width: 36px; height: 36px; flex-basis: 36px; border-radius: 12px; }
+      .action-title, .social-title { font-size: 12px; }
+      .action-note, .social-note { font-size: 9px; }
+    }
+    @media (max-width: 360px) {
+      .quick-actions, .social-grid { grid-template-columns: 1fr; }
+      .hero { grid-template-columns: minmax(0, 1fr) 72px; }
+      .whale-art { width: 80px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <section class="card" aria-label="Personal NFC hub">
-      <div class="topline"><span class="badge">Personal NFC Hub</span><span class="dot" aria-hidden="true"></span></div>
-      <div class="avatar" id="avatar">A</div>
-      <h1 id="name">Your Name</h1>
-      <p class="subtitle" id="subtitle">One tap. Your links, music and contact details.</p>
-      <p class="section-label">Explore</p>
-      <nav class="links" id="links" aria-label="Useful links"></nav>
-      <p class="footer">Tap a button to open · Made for NFC</p>
+  <main class="page">
+    <header class="topbar">
+      <div class="wordmark"><span class="wordmark-mark" aria-hidden="true">≈</span> bywhaley</div>
+      <div class="online"><span class="online-dot" aria-hidden="true"></span> a little corner online</div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Hello, internet!</p>
+        <h1 id="page-title">Hey, I'm <span>Amir.</span></h1>
+        <p class="intro">Just a curious whale drifting around the internet — collecting songs, learning random things, and occasionally getting lost in a good playlist. Still figuring things out. 🌊</p>
+      </div>
+      <svg class="whale-art" viewBox="0 0 180 150" role="img" aria-label="A small friendly whale illustration">
+        <defs>
+          <linearGradient id="whaleBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#c8f4df"/>
+            <stop offset="1" stop-color="#75cbb8"/>
+          </linearGradient>
+        </defs>
+        <circle cx="137" cy="30" r="5" fill="#ffc4ad" opacity=".9"/>
+        <circle cx="153" cy="54" r="3" fill="#b7efd9" opacity=".8"/>
+        <path d="M30 82c0-27 25-45 62-45 26 0 44 12 55 31 9 15 22 17 26 18-8 9-21 12-34 7-11 20-31 31-57 31-31 0-52-16-52-42Z" fill="url(#whaleBody)"/>
+        <path d="M49 105c17 11 44 15 67 5-11 18-31 24-49 14-9-5-15-11-18-19Z" fill="#5eb3a7" opacity=".7"/>
+        <path d="M35 79c-10-8-19-8-27-4 5 10 14 16 24 16" fill="#75cbb8"/>
+        <circle cx="126" cy="73" r="3.4" fill="#123846"/>
+        <path d="M136 83c-5 5-11 6-16 3" fill="none" stroke="#397f7d" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M89 37c-2-12 2-20 11-27 1 11-1 19-11 27Z" fill="#b7efd9"/>
+        <path d="M99 35c1-10 8-17 18-20-2 11-8 18-18 20Z" fill="#ffc4ad"/>
+        <path d="M18 127c13-7 27-7 40 0m-25 10c13-7 27-7 40 0" fill="none" stroke="#72bfb2" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      </svg>
     </section>
+
+    <section class="section" aria-labelledby="quick-heading">
+      <div class="section-heading">
+        <h2 id="quick-heading">A couple of useful things</h2>
+        <span>the quick stuff</span>
+      </div>
+      <div class="quick-actions">
+        <button class="action" type="button" id="wifiButton">
+          <span class="icon-box" aria-hidden="true">⌁</span>
+          <span class="action-copy"><span class="action-title">Guest Wi-Fi</span><span class="action-note">A little help getting connected</span></span>
+          <span class="chevron" aria-hidden="true">›</span>
+        </button>
+        <button class="action" type="button" id="contactButton">
+          <span class="icon-box peach" aria-hidden="true">＋</span>
+          <span class="action-copy"><span class="action-title">Save Contact</span><span class="action-note">Keep my card in your phone</span></span>
+          <span class="chevron" aria-hidden="true">↓</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="links-heading">
+      <div class="section-heading">
+        <h2 id="links-heading">Find me around the web</h2>
+        <span>pick your portal ↗</span>
+      </div>
+      <nav class="social-grid" aria-label="Social profiles and websites">
+        <a class="social-link" href="https://open.spotify.com/user/tgmj67z8vcwskq2wjyeitvht3" target="_blank" rel="noopener noreferrer">
+          <span class="icon-box" aria-hidden="true">♫</span>
+          <span class="social-copy"><span class="social-title">Spotify</span><span class="social-note">Currently on repeat</span></span>
+          <span class="chevron" aria-hidden="true">↗</span>
+        </a>
+        <a class="social-link" href="https://www.youtube.com/@amir-at" target="_blank" rel="noopener noreferrer">
+          <span class="icon-box peach" aria-hidden="true">▶</span>
+          <span class="social-copy"><span class="social-title">YouTube</span><span class="social-note">Videos & little moments</span></span>
+          <span class="chevron" aria-hidden="true">↗</span>
+        </a>
+        <a class="social-link" href="https://github.com/bywhaley" target="_blank" rel="noopener noreferrer">
+          <span class="icon-box" aria-hidden="true">⌘</span>
+          <span class="social-copy"><span class="social-title">GitHub</span><span class="social-note">Things I've been building</span></span>
+          <span class="chevron" aria-hidden="true">↗</span>
+        </a>
+        <a class="social-link" href="https://www.linkedin.com/in/amir-turyaei-492208385/" target="_blank" rel="noopener noreferrer">
+          <span class="icon-box" aria-hidden="true" style="font-size:13px">in</span>
+          <span class="social-copy"><span class="social-title">LinkedIn</span><span class="social-note">The professional side</span></span>
+          <span class="chevron" aria-hidden="true">↗</span>
+        </a>
+        <a class="social-link" href="https://t.me/bywhaley" target="_blank" rel="noopener noreferrer">
+          <span class="icon-box peach" aria-hidden="true">➤</span>
+          <span class="social-copy"><span class="social-title">Telegram</span><span class="social-note">Say hello · @bywhaley</span></span>
+          <span class="chevron" aria-hidden="true">↗</span>
+        </a>
+        <a class="social-link" href="https://www.duolingo.com/profile/Melanwhaley" target="_blank" rel="noopener noreferrer">
+          <span class="icon-box" aria-hidden="true">🦉</span>
+          <span class="social-copy"><span class="social-title">Duolingo</span><span class="social-note">A streak is a streak</span></span>
+          <span class="chevron" aria-hidden="true">↗</span>
+        </a>
+      </nav>
+    </section>
+
+    <p class="tiny-note"><span aria-hidden="true">🐋</span> made with a little <b>ocean energy</b> · tap around</p>
   </main>
 
-  <dialog id="wifiDialog">
-    <div class="dialog-head"><h2>Guest Wi-Fi</h2><button class="close" id="closeDialog" aria-label="Close">×</button></div>
-    <div class="qr-area" id="qrArea"><span>Place your guest Wi-Fi QR image here</span></div>
-    <p class="qr-help">Open your camera and scan this QR code to join the guest network.</p>
+  <dialog id="wifiDialog" aria-labelledby="wifiTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="wifiTitle">Guest Wi-Fi</h2>
+        <button class="close" type="button" id="closeDialog" aria-label="Close dialog">×</button>
+      </div>
+      <div class="qr-area" id="qrArea">
+        <div class="qr-fallback"><strong>One little thing is missing</strong><span>The guest Wi-Fi QR code hasn't been added yet. Ask me for the network details for now.</span></div>
+      </div>
+      <p class="qr-help">When the guest QR image is added, open your phone camera and scan it to join the network.</p>
+    </div>
   </dialog>
 
   <script>
-    /* EDIT THIS CONFIGURATION. Keep this page public-safe.
-       Do not put a private/home Wi-Fi password here: GitHub Pages source is public.
-       For Wi-Fi, use a separate Guest network and only share credentials you intend guests to know. */
-    const CARD = {
-      name: "Your Name",
-      initials: "YN",
-      subtitle: "Network Science Student · Tech enthusiast",
-      wifiQrImage: "guest-wifi-qr.png", // Upload this image beside index.html, or leave blank.
-      links: {
-        spotify: "",       // Example: https://open.spotify.com/user/...
-        playlists: "",     // Example: https://open.spotify.com/playlist/...
-        github: "",        // Example: https://github.com/your-username
-        linkedin: "",      // Example: https://www.linkedin.com/in/your-profile/
-        email: ""          // Example: hello@example.com
-      },
-      contact: {
-        firstName: "Your",
-        lastName: "Name",
-        phone: "",
-        email: "",
-        website: ""
-      }
+    // Public contact card: only share details that are intended to be public.
+    const CONTACT = {
+      firstName: "Amir",
+      lastName: "Turyaei",
+      website: "https://bywhaley.github.io/",
+      linkedin: "https://www.linkedin.com/in/amir-turyaei-492208385/",
+      github: "https://github.com/bywhaley"
     };
 
-    const $ = (id) => document.getElementById(id);
-    $("name").textContent = CARD.name;
-    $("avatar").textContent = CARD.initials;
-    $("subtitle").textContent = CARD.subtitle;
+    const wifiDialog = document.getElementById("wifiDialog");
+    document.getElementById("wifiButton").addEventListener("click", () => wifiDialog.showModal());
+    document.getElementById("closeDialog").addEventListener("click", () => wifiDialog.close());
+    wifiDialog.addEventListener("click", (event) => {
+      if (event.target === wifiDialog) wifiDialog.close();
+    });
 
-    const items = [
-      { key:"wifi", title:"Guest Wi-Fi", note:"Connect to the guest network", icon:"📶", action:() => $("wifiDialog").showModal() },
-      { key:"saveContact", title:"Save Contact", note:"Add my details to your contacts", icon:"👤", action:downloadVCard },
-      { key:"spotify", title:"Spotify Profile", note:"My music profile", icon:"🎵", url:CARD.links.spotify },
-      { key:"playlists", title:"Playlists", note:"Music for different moods", icon:"🎧", url:CARD.links.playlists },
-      { key:"github", title:"GitHub", note:"Projects and code", icon:"💻", url:CARD.links.github },
-      { key:"linkedin", title:"LinkedIn", note:"Professional profile", icon:"🔗", url:CARD.links.linkedin },
-      { key:"contact", title:"Email me", note:"Get in touch", icon:"✉️", url:CARD.links.email ? `mailto:${CARD.links.email}` : "" }
-    ];
+    function escapeVCard(value) {
+      return String(value || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\n/g, "\\n")
+        .replace(/,/g, "\\,")
+        .replace(/;/g, "\\;");
+    }
 
-    function downloadVCard() {
-      const c = CARD.contact;
-      const escapeVCard = (value) => String(value || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-      const fullName = `${c.firstName || ""} ${c.lastName || ""}`.trim();
-      const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${escapeVCard(fullName)}`, `N:${escapeVCard(c.lastName)};${escapeVCard(c.firstName)};;;`];
-      if (c.phone) lines.push(`TEL;TYPE=CELL:${escapeVCard(c.phone)}`);
-      if (c.email) lines.push(`EMAIL:${escapeVCard(c.email)}`);
-      if (c.website) lines.push(`URL:${escapeVCard(c.website)}`);
-      lines.push("END:VCARD");
+    document.getElementById("contactButton").addEventListener("click", () => {
+      const fullName = `${CONTACT.firstName} ${CONTACT.lastName}`.trim();
+      const lines = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `N:${escapeVCard(CONTACT.lastName)};${escapeVCard(CONTACT.firstName)};;;`,
+        `FN:${escapeVCard(fullName)}`,
+        `URL:${escapeVCard(CONTACT.website)}`,
+        `URL:${escapeVCard(CONTACT.linkedin)}`,
+        `URL:${escapeVCard(CONTACT.github)}`,
+        "END:VCARD"
+      ];
       const blob = new Blob([lines.join("\r\n")], { type: "text/vcard;charset=utf-8" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = "contact.vcf"; a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    const list = $("links");
-    for (const item of items) {
-      if (!item.action && !item.url) continue;
-      const a = document.createElement(item.action ? "button" : "a");
-      a.className = "link";
-      if (item.action) {
-        a.type = "button";
-        a.style.width = "100%";
-        a.style.textAlign = "left";
-        a.addEventListener("click", item.action);
-      } else {
-        a.href = item.url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-      }
-      a.innerHTML = `<span class="icon" aria-hidden="true">${item.icon}</span><span class="link-text"><span class="link-title"></span><span class="link-note"></span></span><span class="arrow" aria-hidden="true">›</span>`;
-      a.querySelector(".link-title").textContent = item.title;
-      a.querySelector(".link-note").textContent = item.note;
-      list.appendChild(a);
-    }
-
-    if (CARD.wifiQrImage) {
-      const img = document.createElement("img");
-      img.src = CARD.wifiQrImage;
-      img.alt = "QR code for the guest Wi-Fi network";
-      img.onerror = () => { $("qrArea").textContent = "Add guest-wifi-qr.png beside index.html to display your Wi-Fi QR code."; };
-      $("qrArea").replaceChildren(img);
-    }
-    $("closeDialog").addEventListener("click", () => $("wifiDialog").close());
-    $("wifiDialog").addEventListener("click", (event) => {
-      if (event.target === $("wifiDialog")) $("wifiDialog").close();
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Amir-Turyaei.vcf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     });
+
+    // Optional: add guest-wifi-qr.png beside index.html to display the real guest QR.
+    const qrImage = new Image();
+    qrImage.alt = "Guest Wi-Fi QR code";
+    qrImage.onload = () => document.getElementById("qrArea").replaceChildren(qrImage);
+    qrImage.onerror = () => {};
+    qrImage.src = "guest-wifi-qr.png";
   </script>
 </body>
 </html>
