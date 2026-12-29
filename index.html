@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="A simple personal hub for contact details, music, and useful links.">
+  <title>Personal NFC Hub</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10131b;
+      --panel: rgba(26, 31, 43, .82);
+      --panel-2: #202737;
+      --text: #f3f5fa;
+      --muted: #aab3c3;
+      --accent: #b7f36b;
+      --border: rgba(255,255,255,.09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100svh; padding: 28px 16px;
+      display: grid; place-items: center;
+      color: var(--text);
+      background:
+        radial-gradient(700px 400px at 10% 0%, rgba(119, 147, 255, .16), transparent 60%),
+        radial-gradient(600px 420px at 100% 100%, rgba(183, 243, 107, .10), transparent 60%),
+        var(--bg);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .wrap { width: min(100%, 440px); }
+    .card {
+      overflow: hidden; padding: 30px 22px 22px; border: 1px solid var(--border);
+      border-radius: 28px; background: var(--panel); backdrop-filter: blur(18px);
+      box-shadow: 0 24px 80px rgba(0,0,0,.35);
+    }
+    .topline { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
+    .badge { color:var(--accent); font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 16px var(--accent); }
+    .avatar {
+      width:72px; height:72px; display:grid; place-items:center; margin-bottom:18px;
+      border:1px solid rgba(183,243,107,.35); border-radius:23px;
+      background:linear-gradient(145deg, #303b4d, #1a2230); color:var(--accent);
+      font-size:25px; font-weight:800; letter-spacing:-.05em;
+    }
+    h1 { margin:0; font-size:clamp(28px, 8vw, 36px); line-height:1.08; letter-spacing:-.045em; }
+    .subtitle { margin:10px 0 25px; color:var(--muted); font-size:14px; }
+    .section-label { margin:0 0 10px 2px; color:var(--muted); font-size:11px; font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
+    .links { display:grid; gap:10px; }
+    .link {
+      display:flex; align-items:center; gap:13px; min-height:60px; padding:11px 14px;
+      border:1px solid var(--border); border-radius:17px; color:var(--text); text-decoration:none;
+      background:rgba(255,255,255,.035); transition:transform .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .link:hover, .link:focus-visible { transform:translateY(-2px); border-color:rgba(183,243,107,.45); background:rgba(183,243,107,.07); outline:none; }
+    .icon { width:36px; height:36px; display:grid; place-items:center; flex:0 0 36px; border-radius:12px; background:var(--panel-2); font-size:18px; }
+    .link-text { flex:1; min-width:0; }
+    .link-title { display:block; font-size:14px; font-weight:700; }
+    .link-note { display:block; margin-top:1px; color:var(--muted); font-size:11px; }
+    .arrow { color:var(--muted); font-size:19px; }
+    .footer { margin:20px 4px 0; color:#7f899b; text-align:center; font-size:11px; }
+    dialog {
+      width:min(calc(100% - 32px), 360px); padding:22px; border:1px solid var(--border);
+      border-radius:22px; color:var(--text); background:#1b2230; box-shadow:0 25px 90px #000b;
+    }
+    dialog::backdrop { background:rgba(3,6,12,.76); backdrop-filter:blur(5px); }
+    .dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .dialog-head h2 { margin:0; font-size:19px; }
+    .close { border:0; border-radius:10px; padding:7px 11px; color:var(--text); background:#30394a; font-size:18px; cursor:pointer; }
+    .qr-area { min-height:170px; display:grid; place-items:center; margin:18px 0 12px; padding:14px; border-radius:16px; background:#fff; color:#252525; }
+    .qr-area img { display:block; width:min(100%, 250px); height:auto; }
+    .qr-help { margin:0; color:var(--muted); font-size:12px; text-align:center; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card" aria-label="Personal NFC hub">
+      <div class="topline"><span class="badge">Personal NFC Hub</span><span class="dot" aria-hidden="true"></span></div>
+      <div class="avatar" id="avatar">A</div>
+      <h1 id="name">Your Name</h1>
+      <p class="subtitle" id="subtitle">One tap. Your links, music and contact details.</p>
+      <p class="section-label">Explore</p>
+      <nav class="links" id="links" aria-label="Useful links"></nav>
+      <p class="footer">Tap a button to open · Made for NFC</p>
+    </section>
+  </main>
+
+  <dialog id="wifiDialog">
+    <div class="dialog-head"><h2>Guest Wi-Fi</h2><button class="close" id="closeDialog" aria-label="Close">×</button></div>
+    <div class="qr-area" id="qrArea"><span>Place your guest Wi-Fi QR image here</span></div>
+    <p class="qr-help">Open your camera and scan this QR code to join the guest network.</p>
+  </dialog>
+
+  <script>
+    /* EDIT THIS CONFIGURATION. Keep this page public-safe.
+       Do not put a private/home Wi-Fi password here: GitHub Pages source is public.
+       For Wi-Fi, use a separate Guest network and only share credentials you intend guests to know. */
+    const CARD = {
+      name: "Your Name",
+      initials: "YN",
+      subtitle: "Network Science Student · Tech enthusiast",
+      wifiQrImage: "guest-wifi-qr.png", // Upload this image beside index.html, or leave blank.
+      links: {
+        spotify: "",       // Example: https://open.spotify.com/user/...
+        playlists: "",     // Example: https://open.spotify.com/playlist/...
+        github: "",        // Example: https://github.com/your-username
+        linkedin: "",      // Example: https://www.linkedin.com/in/your-profile/
+        email: ""          // Example: hello@example.com
+      },
+      contact: {
+        firstName: "Your",
+        lastName: "Name",
+        phone: "",
+        email: "",
+        website: ""
+      }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    $("name").textContent = CARD.name;
+    $("avatar").textContent = CARD.initials;
+    $("subtitle").textContent = CARD.subtitle;
+
+    const items = [
+      { key:"wifi", title:"Guest Wi-Fi", note:"Connect to the guest network", icon:"📶", action:() => $("wifiDialog").showModal() },
+      { key:"saveContact", title:"Save Contact", note:"Add my details to your contacts", icon:"👤", action:downloadVCard },
+      { key:"spotify", title:"Spotify Profile", note:"My music profile", icon:"🎵", url:CARD.links.spotify },
+      { key:"playlists", title:"Playlists", note:"Music for different moods", icon:"🎧", url:CARD.links.playlists },
+      { key:"github", title:"GitHub", note:"Projects and code", icon:"💻", url:CARD.links.github },
+      { key:"linkedin", title:"LinkedIn", note:"Professional profile", icon:"🔗", url:CARD.links.linkedin },
+      { key:"contact", title:"Email me", note:"Get in touch", icon:"✉️", url:CARD.links.email ? `mailto:${CARD.links.email}` : "" }
+    ];
+
+    function downloadVCard() {
+      const c = CARD.contact;
+      const escapeVCard = (value) => String(value || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+      const fullName = `${c.firstName || ""} ${c.lastName || ""}`.trim();
+      const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${escapeVCard(fullName)}`, `N:${escapeVCard(c.lastName)};${escapeVCard(c.firstName)};;;`];
+      if (c.phone) lines.push(`TEL;TYPE=CELL:${escapeVCard(c.phone)}`);
+      if (c.email) lines.push(`EMAIL:${escapeVCard(c.email)}`);
+      if (c.website) lines.push(`URL:${escapeVCard(c.website)}`);
+      lines.push("END:VCARD");
+      const blob = new Blob([lines.join("\r\n")], { type: "text/vcard;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "contact.vcf"; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    const list = $("links");
+    for (const item of items) {
+      if (!item.action && !item.url) continue;
+      const a = document.createElement(item.action ? "button" : "a");
+      a.className = "link";
+      if (item.action) {
+        a.type = "button";
+        a.style.width = "100%";
+        a.style.textAlign = "left";
+        a.addEventListener("click", item.action);
+      } else {
+        a.href = item.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
+      a.innerHTML = `<span class="icon" aria-hidden="true">${item.icon}</span><span class="link-text"><span class="link-title"></span><span class="link-note"></span></span><span class="arrow" aria-hidden="true">›</span>`;
+      a.querySelector(".link-title").textContent = item.title;
+      a.querySelector(".link-note").textContent = item.note;
+      list.appendChild(a);
+    }
+
+    if (CARD.wifiQrImage) {
+      const img = document.createElement("img");
+      img.src = CARD.wifiQrImage;
+      img.alt = "QR code for the guest Wi-Fi network";
+      img.onerror = () => { $("qrArea").textContent = "Add guest-wifi-qr.png beside index.html to display your Wi-Fi QR code."; };
+      $("qrArea").replaceChildren(img);
+    }
+    $("closeDialog").addEventListener("click", () => $("wifiDialog").close());
+    $("wifiDialog").addEventListener("click", (event) => {
+      if (event.target === $("wifiDialog")) $("wifiDialog").close();
+    });
+  </script>
+</body>
+</html>
